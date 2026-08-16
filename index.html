@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🔥 Cria APK ZIP</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0f14;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:40px auto;padding:24px}.card{background:#171a21;border:1px solid #292e38;border-radius:22px;padding:28px;box-shadow:0 15px 45px #0006}
+h1{margin-top:0}.muted{color:#aeb6c4;line-height:1.6}
+button{background:#fff;color:#111;border:0;border-radius:14px;padding:15px 20px;font-size:16px;font-weight:800;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.bar{height:9px;background:#292e38;border-radius:99px;overflow:hidden;margin:20px 0}
+#progress{height:100%;width:0;background:#fff;transition:width .2s}.log{background:#0b0d11;padding:14px;border-radius:12px;font:13px monospace;white-space:pre-wrap;min-height:80px}
+code{background:#252a33;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+<h1>🔥 Cria APK ZIP</h1>
+<p class="muted">
+Gere no navegador um ZIP contendo um projeto Android com interface HTML,
+seletor múltiplo de imagens e tutorial de compilação manual.
+</p>
+<button id="go">GERAR ZIP DO APK 🔥</button>
+<div class="bar"><div id="progress"></div></div>
+<div id="log" class="log">Pronto para gerar.</div>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const log=t=>{$("log").textContent=t};
+const progress=n=>$("progress").style.width=n+"%";
+
+const files = {
+"README.md": `# Cria APK — Gerador de ZIP
+
+Este pacote contém um projeto Android que abre uma interface HTML local
+e permite selecionar uma ou várias imagens pelo seletor oficial do Android.
+
+O APK não é pré-compilado pelo HTML. Use o tutorial para gerar o APK real.
+`,
+
+"TUTORIAL_COMPILAR_MANUAL.md": `# 🔥 Tutorial de compilação manual
+
+## 1. Instalar o Android Studio
+
+Instale uma versão atual do Android Studio e abra a pasta
+\\\`android-project\\\` como projeto.
+
+Aguarde a sincronização do Gradle e a instalação dos componentes do Android SDK.
+
+## 2. Ativar Opções do desenvolvedor
+
+No celular:
+
+1. Abra Configurações.
+2. Entre em Sobre o telefone.
+3. Toque 7 vezes em Número da versão.
+4. Volte para Configurações.
+5. Abra Opções do desenvolvedor.
+6. Ative Depuração USB.
+7. Conecte o aparelho ao computador.
+8. Aceite a autorização RSA quando aparecer.
+
+Os nomes dos menus podem variar conforme a fabricante.
+
+## 3. Compilar no Android Studio
+
+Abra o projeto e escolha:
+
+Build → Build APK(s)
+
+O APK de debug normalmente será criado em:
+
+app/build/outputs/apk/debug/app-debug.apk
+
+## 4. Compilar pelo terminal
+
+Linux/macOS:
+
+./gradlew assembleDebug
+
+Windows:
+
+gradlew.bat assembleDebug
+
+## 5. Instalar com ADB
+
+Com Depuração USB ativada:
+
+adb devices
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+## Permissões
+
+O app utiliza ACTION_OPEN_DOCUMENT para abrir o seletor oficial de imagens
+do Android e permite seleção múltipla.
+
+Isso evita solicitar acesso irrestrito ao armazenamento. O Android entrega
+ao aplicativo acesso apenas aos arquivos escolhidos pelo usuário.
+
+Não é necessário ativar MANAGE_EXTERNAL_STORAGE para este projeto.
+`,
+
+"android-project/settings.gradle": `pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "CriaImageSelector"
+include(":app")
+`,
+
+"android-project/build.gradle": `plugins {
+    id 'com.android.application' version '8.6.1' apply false
+}
+`,
+
+"android-project/gradle.properties": `org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+`,
+
+"android-project/app/build.gradle": `plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.cria.imageselector'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.cria.imageselector'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.webkit:webkit:1.13.0'
+}
+`,
+
+"android-project/app/src/main/AndroidManifest.xml": `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"
+        android:maxSdkVersion="32" />
+
+    <application
+        android:allowBackup="true"
+        android:label="Cria Image Selector"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CriaImageSelector"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+
+        </activity>
+    </application>
+</manifest>
+`,
+
+"android-project/app/src/main/res/values/styles.xml": `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<style name="Theme.CriaImageSelector"
+       parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+</style>
+</resources>
+`,
+
+"android-project/app/src/main/java/com/cria/imageselector/MainActivity.java": `package com.cria.imageselector;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.util.ArrayList;
+
+public class MainActivity extends AppCompatActivity {
+
+    private WebView webView;
+
+    private final ActivityResultLauncher<Intent> picker =
+        registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() != RESULT_OK ||
+                    result.getData() == null) return;
+
+                Intent data = result.getData();
+                ArrayList<String> images = new ArrayList<>();
+
+                if (data.getClipData() != null) {
+                    for (int i = 0;
+                         i < data.getClipData().getItemCount();
+                         i++) {
+                        Uri uri =
+                            data.getClipData().getItemAt(i).getUri();
+                        images.add(uri.toString());
+                    }
+                } else if (data.getData() != null) {
+                    images.add(data.getData().toString());
+                }
+
+                StringBuilder js =
+                    new StringBuilder("window.receiveImages([");
+
+                for (int i = 0; i < images.size(); i++) {
+                    if (i > 0) js.append(",");
+                    js.append("'")
+                      .append(escapeJs(images.get(i)))
+                      .append("'");
+                }
+
+                js.append("]);");
+                webView.evaluateJavascript(js.toString(), null);
+            }
+        );
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+
+        webView = new WebView(this);
+        webView.setWebViewClient(new WebViewClient());
+        webView.getSettings().setJavaScriptEnabled(true);
+        webView.getSettings().setAllowFileAccess(false);
+        webView.getSettings().setAllowContentAccess(true);
+
+        webView.loadUrl("file:///android_asset/index.html");
+        setContentView(webView);
+
+        webView.addJavascriptInterface(new PickerBridge(), "AndroidPicker");
+    }
+
+    private class PickerBridge {
+        @android.webkit.JavascriptInterface
+        public void pickImages() {
+            runOnUiThread(() -> {
+                Intent intent =
+                    new Intent(Intent.ACTION_OPEN_DOCUMENT);
+
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("image/*");
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+
+                picker.launch(intent);
+            });
+        }
+    }
+
+    private static String escapeJs(String value) {
+        return value
+            .replace("\\\\", "\\\\\\\\")
+            .replace("'", "\\\\'");
+    }
+}
+`,
+
+"android-project/app/src/main/assets/index.html": `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1">
+<title>Seletor de Imagens</title>
+
+<style>
+body {
+    margin:0;
+    padding:24px;
+    background:#101114;
+    color:#fff;
+    font-family:system-ui,sans-serif;
+}
+
+.card {
+    max-width:700px;
+    margin:auto;
+    padding:24px;
+    border-radius:20px;
+    background:#191b21;
+}
+
+button {
+    padding:14px 18px;
+    border:0;
+    border-radius:14px;
+    font-weight:800;
+}
+
+#grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin-top:20px;
+}
+
+img {
+    width:100%;
+    aspect-ratio:1;
+    object-fit:cover;
+    border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+<div class="card">
+<h1>🔥 Seletor de imagens</h1>
+
+<p>
+Escolha uma ou várias imagens usando o seletor oficial
+do Android.
+</p>
+
+<button onclick="AndroidPicker.pickImages()">
+Escolher imagens
+</button>
+
+<div id="grid"></div>
+</div>
+
+<script>
+function receiveImages(uris) {
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+
+    uris.forEach(uri => {
+        const img = document.createElement("img");
+        img.src = uri;
+        img.alt = "Imagem selecionada";
+        grid.appendChild(img);
+    });
+}
+</script>
+</body>
+</html>
+`,
+
+"APK_PACKAGE/COLOQUE_AQUI_O_APK.txt":
+`Depois de compilar, coloque aqui o APK gerado:
+app-debug.apk
+`
+};
+
+$("go").onclick = async () => {
+    $("go").disabled = true;
+    progress(5);
+    log("Criando projeto...");
+
+    if (typeof JSZip === "undefined") {
+        log("Erro: JSZip não carregou. Verifique sua conexão com a internet.");
+        $("go").disabled = false;
+        return;
+    }
+
+    const zip = new JSZip();
+    const folder = zip.folder("cria-apk");
+
+    let i = 0;
+    const entries = Object.entries(files);
+
+    for (const [name, content] of entries) {
+        folder.file(name, content);
+        i++;
+        progress(5 + Math.round(i / entries.length * 75));
+    }
+
+    folder.file("APK_PACKAGE/README.txt",
+`Esta pasta é o destino do APK compilado.
+O HTML gerador não compila APK por conta própria.
+Compile o projeto android-project seguindo TUTORIAL_COMPILAR_MANUAL.md.
+`);
+
+    progress(90);
+    log("Compactando ZIP...");
+
+    const blob = await zip.generateAsync(
+        {type:"blob", compression:"DEFLATE"},
+        metadata => progress(90 + Math.round(metadata.percent / 10))
+    );
+
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cria-apk.zip";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    progress(100);
+    log("✅ ZIP criado! Arquivo: cria-apk.zip");
+    $("go").disabled = false;
+};
+</script>
+</body>
+</html>
